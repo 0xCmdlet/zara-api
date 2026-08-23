@@ -25,6 +25,7 @@ class EmailNotifier:
         email_from: str,
         email_to: str,
         admin_email: Optional[str] = None,
+        brand: str = "ZARA",
     ):
         self.smtp_host = smtp_host
         self.smtp_port = smtp_port
@@ -33,6 +34,7 @@ class EmailNotifier:
         self.email_from = email_from
         self.email_to = email_to
         self.admin_email = admin_email
+        self.brand = brand
 
     def _create_html_body(
         self,
@@ -130,7 +132,7 @@ class EmailNotifier:
 <body>
     <div class="container">
         <div class="header">
-            <h1>ZARA Product Available!</h1>
+            <h1>{self.brand} Product Available!</h1>
         </div>
         <div class="content">
             <p>Good news! The product you're tracking is now available:</p>
@@ -142,14 +144,14 @@ class EmailNotifier:
                 <p><span class="label">Checked at:</span><span class="value">{timestamp}</span></p>
             </div>
             <center>
-                <a href="{product.link}" class="button">View Product on Zara</a>
+                <a href="{product.link}" class="button">View Product on {self.brand}</a>
             </center>
             <div class="warning">
                 ⚠️ <strong>Note:</strong> {'Limited quantities available - ' if sku_availability.availability == 'low_on_stock' else ''}Availability may change quickly. Act fast!
             </div>
         </div>
         <div class="footer">
-            <p>Automated notification from Zara Availability Checker</p>
+            <p>Automated notification from {self.brand} Availability Checker</p>
         </div>
     </div>
 </body>
@@ -173,9 +175,9 @@ class EmailNotifier:
         """
         # Create subject based on availability status
         if sku_availability.availability == "low_on_stock":
-            subject = f"[ZARA] {product.name} - Size {product.size} LOW ON STOCK!"
+            subject = f"[{self.brand}] {product.name} - Size {product.size} LOW ON STOCK!"
         else:
-            subject = f"[ZARA] {product.name} - Size {product.size} NOW AVAILABLE!"
+            subject = f"[{self.brand}] {product.name} - Size {product.size} NOW AVAILABLE!"
 
         # Create message
         msg = MIMEMultipart("alternative")

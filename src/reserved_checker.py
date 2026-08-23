@@ -57,6 +57,7 @@ class ReservedChecker:
             email_from=env_config.email_from,
             email_to=env_config.reserved_email_to or env_config.email_to,
             admin_email=env_config.admin_email,
+            brand="Reserved",
         )
         self.csv_logger = CsvLogger("reserved_availability_log.csv")
 
@@ -191,7 +192,10 @@ class ReservedChecker:
                 else:
                     self._process_specific(product, sizes_by_name)
 
-            self.state.save()
+            # Never persist state under --dry-run: it's a no-op test and must
+            # not suppress a later real run's first notification.
+            if not self.dry_run:
+                self.state.save()
 
             # Space out requests to stay polite.
             if i < len(self.products) - 1:
