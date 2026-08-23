@@ -48,6 +48,7 @@ class HmChecker:
             email_from=env_config.email_from,
             email_to=env_config.hm_email_to or env_config.email_to,
             admin_email=env_config.admin_email,
+            brand="H&M",
         )
         self.csv_logger = CsvLogger("hm_availability_log.csv")
 

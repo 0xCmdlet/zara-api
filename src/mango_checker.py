@@ -51,6 +51,7 @@ class MangoChecker:
             email_from=env_config.email_from,
             email_to=env_config.email_to,
             admin_email=env_config.admin_email,
+            brand="Mango",
         )
         self.csv_logger = CsvLogger("mango_availability_log.csv")
 
