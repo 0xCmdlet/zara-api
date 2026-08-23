@@ -1,12 +1,6 @@
 {
   "products": [
     {
-      "name": "Bluse mit Kragen",
-      "product_sku": "814II-00X",
-      "link": "https://www.reserved.com/de/de/bluse-mit-kragen-814ii-00x",
-      "sizes": ["M", "L"]
-    },
-    {
       "name": "Shirt mit hohem Baumwollanteil und dekorativen Ärmeln",
       "product_sku": "888KB-00X",
       "link": "https://www.reserved.com/de/de/shirt-mit-hohem-baumwollanteil-und-dekorativen-armeln-888kb-00x",
