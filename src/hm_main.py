@@ -73,9 +73,10 @@ async def async_main() -> None:
         sys.exit(1)
 
     # The availability API is open (no Akamai), so a plain HTTP client suffices.
+    # It uses its own Firefox UA default - H&M's WAF 403s the Zara Chrome UA.
     session = HmClient(
-        user_agent=env_config.zara_user_agent,
         timeout=env_config.browser_timeout,
+        proxy=env_config.browser_proxy,
     )
 
     try:
