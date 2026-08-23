@@ -22,6 +22,7 @@ class EnvConfig(BaseModel):
     email_to: str
     admin_email: Optional[str] = None
     hm_email_to: Optional[str] = None
+    reserved_email_to: Optional[str] = None
     check_interval: int = 300
     log_level: str = "INFO"
     # Browser-based credential retrieval
@@ -47,6 +48,7 @@ def load_env_config() -> EnvConfig:
             email_to=os.getenv("EMAIL_TO", ""),
             admin_email=os.getenv("ADMIN_EMAIL") or None,
             hm_email_to=os.getenv("HM_EMAIL_TO") or None,
+            reserved_email_to=os.getenv("RESERVED_EMAIL_TO") or None,
             check_interval=int(os.getenv("CHECK_INTERVAL", "300")),
             log_level=os.getenv("LOG_LEVEL", "INFO"),
             browser_headless=os.getenv("BROWSER_HEADLESS", "true").lower() in ("1", "true", "yes"),

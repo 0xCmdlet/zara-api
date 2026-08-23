@@ -125,6 +125,20 @@
       "api_endpoint": "https://www.zara.com/itxrest/1/catalog/store/10705/product/id/507738821/availability",
       "size": "M",
       "sku": 507734615
+    },
+    {
+      "name": "GERADE HOSE MIT NIEDRIGER TAILLE UND STREIFEN",
+      "link": "https://www.zara.com/de/de/gerade-hose-mit-niedriger-taille-p03067433.html?v1=553262933",
+      "api_endpoint": "https://www.zara.com/itxrest/1/catalog/store/10705/product/id/553262933/availability",
+      "size": "M",
+      "sku": 529139211
+    },
+    {
+      "name": "GERADE HOSE MIT NIEDRIGER TAILLE UND STREIFEN",
+      "link": "https://www.zara.com/de/de/gerade-hose-mit-niedriger-taille-p03067433.html?v1=553262933",
+      "api_endpoint": "https://www.zara.com/itxrest/1/catalog/store/10705/product/id/553262933/availability",
+      "size": "L",
+      "sku": 529139212
     }
   ]
 }
