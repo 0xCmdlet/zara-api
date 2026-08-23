@@ -1,7 +1,8 @@
 """Entry point for the H&M availability checker.
 
-H&M is Akamai-protected, so this uses the same real-Chrome browser session as
-Zara. Run continuously (check every 60s):
+H&M's availability API (ofg.hm.com) answers a plain HTTP GET and is NOT behind
+Akamai (only the www2.hm.com storefront pages are), so this uses a lightweight
+urllib client - no browser session needed. Run continuously (check every 60s):
     python -m src.hm_main
 
 Test one cycle without sending emails:
@@ -13,18 +14,15 @@ import asyncio
 import json
 import logging
 import logging.handlers
-import os
 import sys
 from pathlib import Path
 
-from .browser_session import BrowserSession
 from .config import load_env_config
 from .hm_checker import HmChecker
+from .hm_client import HmClient
 from .hm_models import HmProductsConfig
 from .main import setup_logging
 from .mango_state import MangoStateManager
-
-_DEFAULT_BOOTSTRAP = "https://www2.hm.com/de_de/index.html"
 
 
 def load_hm_products(config_path: str) -> list:
@@ -74,26 +72,16 @@ async def async_main() -> None:
         logger.error(f"Failed to load products: {e}")
         sys.exit(1)
 
-    # Bootstrap on an hm.com page so the in-browser fetch carries Akamai cookies
-    # and the correct same-site Origin.
-    bootstrap = (
-        os.getenv("HM_BOOTSTRAP_URL")
-        or products[0].link
-        or _DEFAULT_BOOTSTRAP
-    )
-    session = BrowserSession(
-        bootstrap_url=bootstrap,
+    # The availability API is open (no Akamai), so a plain HTTP client suffices.
+    session = HmClient(
         user_agent=env_config.zara_user_agent,
-        headless=env_config.browser_headless,
         timeout=env_config.browser_timeout,
-        channel=env_config.browser_channel,
-        proxy=env_config.browser_proxy,
     )
 
     try:
         await session.start()
     except Exception as e:
-        logger.error(f"Could not establish H&M browser session: {e}")
+        logger.error(f"Could not initialize H&M client: {e}")
         await session.close()
         sys.exit(1)
 
