@@ -5,6 +5,13 @@
       "product_id": "1342435",
       "country": "de",
       "link": "https://www2.hm.com/de_de/productpage.1342435001.html"
+    },
+    {
+      "name": "Popelinebluse mit Peplum (test)",
+      "product_id": "1340249",
+      "country": "de",
+      "link": "https://www2.hm.com/de_de/productpage.1340249001.html",
+      "skus": ["1340249001002"]
     }
   ]
 }
