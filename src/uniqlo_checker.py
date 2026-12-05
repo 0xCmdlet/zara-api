@@ -27,6 +27,15 @@ logger = logging.getLogger(__name__)
 _BACKOFF_SCHEDULE = [120, 240, 480]  # 2m -> 4m -> 8m (then capped at 8m)
 _IN_STOCK_CODES = {"IN_STOCK", "LOW_STOCK", "STOCK_IN", "STOCK_LOW"}
 _OUT_OF_STOCK_CODES = {"STOCK_OUT", "OUT_OF_STOCK"}
+_SIZE_DISPLAY_NAMES = {
+    "001": "XXS",
+    "002": "XS",
+    "003": "S",
+    "004": "M",
+    "005": "L",
+    "006": "XL",
+    "007": "XXL",
+}
 
 
 class UniqloChecker:
@@ -83,7 +92,12 @@ class UniqloChecker:
 
     @staticmethod
     def _size_name(row: dict) -> str:
-        return str((row.get("size") or {}).get("name") or "")
+        size = row.get("size") or {}
+        return str(
+            size.get("name")
+            or _SIZE_DISPLAY_NAMES.get(str(size.get("displayCode") or ""))
+            or ""
+        )
 
     def _rows_for_size(self, rows: list[dict], size_name: str) -> list[dict]:
         want = size_name.strip().casefold()
@@ -115,8 +129,9 @@ class UniqloChecker:
         for row in rows:
             if cls._stock_code(row, stocks) not in _IN_STOCK_CODES:
                 continue
-            color = (row.get("color") or {}).get("name") or ""
-            size = (row.get("size") or {}).get("name") or fallback
+            color_obj = row.get("color") or {}
+            color = color_obj.get("name") or color_obj.get("displayCode") or ""
+            size = cls._size_name(row) or fallback
             parts.append(f"{color} {size}".strip())
         return ", ".join(parts) or fallback
 
