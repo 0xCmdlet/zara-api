@@ -53,10 +53,12 @@ class UniqloProduct(BaseModel):
 
     @property
     def endpoint(self) -> str:
-        """The product API URL. Uniqlo redirects this to the price-group URL."""
+        """Product API URL including the online stock data for each variant."""
         return (
             f"https://www.uniqlo.com/{self.country}/api/commerce/v5/"
-            f"{self.country}/products/{self.product_id}?httpFailure=true"
+            f"{self.country}/products/{self.product_id}/price-groups/"
+            f"{self.price_group}/l2s?withPrices=true&withStocks=true&"
+            "includePreviousPrice=false&httpFailure=true"
         )
 
     @property

@@ -25,6 +25,8 @@ logger = logging.getLogger(__name__)
 
 # Exponential cooldown applied when a non-200 / blocked response is seen.
 _BACKOFF_SCHEDULE = [120, 240, 480]  # 2m -> 4m -> 8m (then capped at 8m)
+_IN_STOCK_CODES = {"IN_STOCK", "LOW_STOCK", "STOCK_IN", "STOCK_LOW"}
+_OUT_OF_STOCK_CODES = {"STOCK_OUT", "OUT_OF_STOCK"}
 
 
 class UniqloChecker:
@@ -88,21 +90,30 @@ class UniqloChecker:
         return [row for row in rows if self._size_name(row).casefold() == want]
 
     @staticmethod
-    def _status_for(rows: list[dict]) -> Optional[str]:
-        """Map matching rows to a status. ``None`` means the flag was absent."""
+    def _stock_code(row: dict, stocks: dict) -> Optional[str]:
+        """Read the actual online stock status for one L2 variant."""
+        l2_id = row.get("l2Id")
+        stock = stocks.get(l2_id) if l2_id else None
+        code = stock.get("statusCode") if isinstance(stock, dict) else None
+        return code.upper() if isinstance(code, str) else None
+
+    @classmethod
+    def _status_for(cls, rows: list[dict], stocks: dict) -> Optional[str]:
+        """Map matching variant stock records to a status; unknown stays unknown."""
         if not rows:
             return None
-        if any(row.get("sales") is True for row in rows):
+        codes = [cls._stock_code(row, stocks) for row in rows]
+        if any(code in _IN_STOCK_CODES for code in codes):
             return "in_stock"
-        if any(row.get("sales") is False for row in rows):
+        if all(code in _OUT_OF_STOCK_CODES for code in codes):
             return "out_of_stock"
         return None
 
-    @staticmethod
-    def _size_label(rows: list[dict], fallback: str) -> str:
+    @classmethod
+    def _size_label(cls, rows: list[dict], fallback: str, stocks: dict) -> str:
         parts = []
         for row in rows:
-            if row.get("sales") is not True:
+            if cls._stock_code(row, stocks) not in _IN_STOCK_CODES:
                 continue
             color = (row.get("color") or {}).get("name") or ""
             size = (row.get("size") or {}).get("name") or fallback
@@ -159,7 +170,11 @@ class UniqloChecker:
                 logger.info(f"Notification sent for {key}")
         self.state.update(key, available, notified=notified)
 
-    def _process(self, product: UniqloProduct, rows: list[dict]) -> None:
+    def _process(self, product: UniqloProduct, data: dict) -> None:
+        rows = data.get("l2s") or []
+        stocks = data.get("stocks") or {}
+        if not isinstance(stocks, dict):
+            stocks = {}
         matched = [row for row in rows if self._color_matches(product, row)]
         if product.color and not matched:
             logger.warning(
@@ -170,14 +185,17 @@ class UniqloChecker:
             return
 
         if product.watch_any:
-            status = self._status_for(matched)
-            selling = [row for row in matched if row.get("sales") is True]
+            status = self._status_for(matched, stocks)
+            selling = [
+                row for row in matched
+                if self._stock_code(row, stocks) in _IN_STOCK_CODES
+            ]
             sku = str(selling[0].get("l2Id") or "0") if selling else "0"
             self._record(
                 product,
                 self._key(product),
                 status,
-                self._size_label(matched, "any"),
+                self._size_label(matched, "any", stocks),
                 sku,
             )
             return
@@ -191,14 +209,17 @@ class UniqloChecker:
                 )
                 self.state.update(self._key(product, size_name), None, notified=False)
                 continue
-            status = self._status_for(size_rows)
-            selling = [row for row in size_rows if row.get("sales") is True]
+            status = self._status_for(size_rows, stocks)
+            selling = [
+                row for row in size_rows
+                if self._stock_code(row, stocks) in _IN_STOCK_CODES
+            ]
             sku = str((selling or size_rows)[0].get("l2Id") or "0")
             self._record(
                 product,
                 self._key(product, size_name),
                 status,
-                self._size_label(size_rows, size_name),
+                self._size_label(size_rows, size_name, stocks),
                 sku,
             )
 
@@ -236,7 +257,7 @@ class UniqloChecker:
                 for key in self._keys(product):
                     self.state.update(key, None, notified=False)
             else:
-                self._process(product, data.get("l2s") or [])
+                self._process(product, data)
 
             # Never persist state under --dry-run: it's a no-op test and must
             # not suppress a later real run's first notification.
